@@ -1,33 +1,40 @@
-@echo off
-setlocal
-cd /d "%~dp0"
+# Nepal News Portal
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$stopped=Get-Service -Name 'postgresql*' -ErrorAction SilentlyContinue | Where-Object Status -ne 'Running'; if ($stopped) { exit 1 } else { exit 0 }"
-if errorlevel 1 (
-    net session >nul 2>&1
-    if errorlevel 1 (
-        powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%~f0' -WorkingDirectory '%~dp0' -Verb RunAs"
-        exit /b 0
-    )
-)
+Laravel 12, PostgreSQL, React, Bootstrap 5, and WebRTC news portal.
 
-echo Starting NewsPortal...
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0start.ps1"
-if errorlevel 1 (
-    echo.
-    echo NewsPortal could not start. Review the error above.
-    pause
-    exit /b 1
-)
+## Start the application
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$deadline=(Get-Date).AddSeconds(120); do { try { $frontend=Invoke-WebRequest -Uri 'http://localhost:5176' -UseBasicParsing -TimeoutSec 3; $api=Invoke-RestMethod -Uri 'http://localhost:8001/up' -TimeoutSec 3; $public=Invoke-WebRequest -Uri 'http://localhost:3001' -UseBasicParsing -TimeoutSec 3; $socket=Get-NetTCPConnection -State Listen -LocalPort 6002 -ErrorAction SilentlyContinue; if ($frontend.StatusCode -ge 200 -and $api.status -eq 'ok' -and $public.StatusCode -ge 200 -and $socket) { exit 0 } } catch {} Start-Sleep -Seconds 2 } while ((Get-Date) -lt $deadline); exit 1"
-if errorlevel 1 (
-    echo.
-    echo NewsPortal did not become ready. Check the service windows and ensure ports 8001, 5176, 3001, and 6002 are available.
-    pause
-    exit /b 1
-)
+Requirements:
 
-start "" "http://localhost:5176"
-echo NewsPortal is running at http://localhost:5176
-exit /b 0
+- PHP 8.2+ with `pdo_pgsql` and `pgsql`
+- Composer
+- Node.js and npm
+- PostgreSQL
+
+Create a PostgreSQL database named `newsportal`, configure `backend\.env`,
+and start PostgreSQL. Double-click `Start NewsPortal.bat` in the project root.
+
+The launcher restarts stopped or terminated services, reuses services that are
+already running, installs dependencies when needed, prepares Laravel, waits for
+the application to become ready, and opens the main application. NewsPortal uses
+separate ports so it can run alongside SahyogCare.
+
+| Application | Address |
+| --- | --- |
+| Newsroom | http://localhost:5176 |
+| Public site | http://localhost:3001 |
+| API | http://localhost:8001 |
+| Signalling server | ws://localhost:6002 |
+
+To stop the application, close each service window or press `Ctrl+C` in it.
+
+You can click the launcher again after stopping or terminating the app. It
+starts any missing services and reopens the newsroom.
+
+## Default accounts
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | admin@newsportal.test | Admin@123 |
+| Editor | editor@newsportal.test | Editor@123 |
+| Journalist | reporter@newsportal.test | Reporter@123 |
